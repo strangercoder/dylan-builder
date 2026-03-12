@@ -1,0 +1,82 @@
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="og:site_name" content="<!-- TITLE -->">
+  <meta name="og:description" content="<!-- DESCRIPTION -->">
+  <title><!-- TITLE --></title>
+
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script src="js/data.js"></script>
+  <script src="js/seedrandom.min.js"></script>
+  <script src="js/html2canvas.min.js"></script>
+  <script src="js/lz-string.min.js"></script>
+  <script src="js/main.js"></script>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="progress">
+        <span class="progressbattle"></span>
+        <div class="progressbar">
+            <div class="progressfill"><span class="progresstext"></span></div>
+        </div>
+    </div>
+
+    <div class="sorter">
+        <div class="left sort card">
+            <img src="" class="left sort image" alt="Left choice">
+            <div class="left sort text"><p></p></div>
+        </div>
+
+        <div class="center-controls">
+            <div class="starting start button"><!-- TITLE --><br><br>Click to Start!</div>
+            <div class="starting load button">Load <span></span></div>
+
+            <div class="loading button"><div class="spinner"></div><span>Loading...</span></div>
+
+            <div class="sorting tie button">Tie</div>
+            <div class="sorting undo button">Undo</div>
+            <div class="sorting save button">Save Progress</div>
+
+            <div class="finished save button">Generate Result URL</div>
+            <div class="finished getimg button">Generate Image</div>
+            <div class="finished list button">Generate Text List</div>
+        </div>
+
+        <div class="right sort card">
+            <img src="" class="right sort image" alt="Right choice">
+            <div class="right sort text"><p></p></div>
+        </div>
+    </div>
+
+    <div class="options"></div>
+    <div class="image selector">Display Images on Result: </div>
+    <div class="time taken"></div>
+
+    <div class="podium"></div>
+    <div class="results"></div>
+
+    <div class="info">
+        <a href="https://github.com/execfera/charasort/">Source Code</a> | <a class="clearsave">Clear Save Data</a>
+
+        <br><br>
+
+        <p>Pick your filters, then hit Start.</p>
+        <p><strong>Hover option labels for details. Save or load progress anytime.</strong></p>
+        <p>Click on the item you prefer from the two (or tie them).</p>
+
+        <br><br>
+
+        <p>Keyboard controls during sorting: H/LeftArrow (pick left) J/DownArrow (undo) K/UpArrow (tie) L/RightArrow (pick right) S (save progress).</p>
+        <p>Before sorting: S/Enter (start sorting) L (load progress).</p>
+        <p>1/2/3 always correspond to the first/second/third buttons.</p>
+    </div>
+</div>
+</body>
+
+</html>
