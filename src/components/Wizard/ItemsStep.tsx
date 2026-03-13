@@ -1,6 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useProjectStore } from '../../hooks/useProjectStore';
 import type { ImageAsset, Item } from '../../types';
+import { searchAlbums, fetchCoverArt } from '../../lib/musicbrainz';
+import type { AlbumSearchResult } from '../../lib/musicbrainz';
+import { slugify } from '../../lib/slugify';
 import DragList from '../shared/DragList';
 import ImageUploader from '../shared/ImageUploader';
 
@@ -18,6 +21,81 @@ export default function ItemsStep() {
 
   const [form, setForm] = useState<ItemFormState>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<AlbumSearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      setShowDropdown(false);
+      return;
+    }
+
+    debounceRef.current = setTimeout(async () => {
+      setSearchLoading(true);
+      setSearchError(null);
+      try {
+        const results = await searchAlbums(searchQuery);
+        setSearchResults(results);
+        setShowDropdown(true);
+      } catch {
+        setSearchError('Search failed. Check your connection and try again.');
+        setSearchResults([]);
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleImport = useCallback(
+    (result: AlbumSearchResult) => {
+      const itemId = crypto.randomUUID();
+
+      addItem({
+        id: itemId,
+        name: result.title,
+        year: result.year,
+        image: undefined,
+        quote: undefined,
+        filterKeys: {},
+      });
+
+      setSearchQuery('');
+      setSearchResults([]);
+      setShowDropdown(false);
+
+      // Fetch cover art in background
+      fetchCoverArt(result.mbid).then((dataUrl) => {
+        if (dataUrl) {
+          updateItem(itemId, {
+            image: { name: slugify(result.title) + '.jpg', data: dataUrl },
+          });
+        }
+      });
+    },
+    [addItem, updateItem],
+  );
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -224,6 +302,58 @@ export default function ItemsStep() {
           )}
         </div>
       </form>
+
+      {/* Import Album */}
+      <div ref={dropdownRef} className="relative bg-gray-50 rounded-lg border border-gray-200 p-4 space-y-3">
+        <h3 className="text-sm font-medium text-gray-700">Import Album</h3>
+        <div className="relative">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setShowDropdown(false)}
+            onFocus={() => searchResults.length > 0 && setShowDropdown(true)}
+            placeholder="Search MusicBrainz (e.g. Abbey Road)"
+            className="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          {searchLoading && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin" />
+            </div>
+          )}
+        </div>
+
+        {searchError && <p className="text-xs text-red-500">{searchError}</p>}
+
+        {showDropdown && (
+          <div className="absolute left-0 right-0 top-full mt-1 z-10 bg-white border border-gray-200 rounded-lg shadow-lg max-h-80 overflow-y-auto">
+            {searchResults.length === 0 && !searchLoading ? (
+              <div className="px-4 py-3 text-sm text-gray-500">No albums found</div>
+            ) : (
+              searchResults.map((result) => (
+                <button
+                  key={result.mbid}
+                  type="button"
+                  onClick={() => handleImport(result)}
+                  className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-3 border-b last:border-b-0 border-gray-100 cursor-pointer transition-colors"
+                >
+                  <div className="w-10 h-10 bg-gray-100 rounded flex items-center justify-center flex-shrink-0">
+                    <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium text-gray-900 truncate">{result.title}</div>
+                    <div className="text-xs text-gray-500 truncate">
+                      {result.artist}{result.year ? ` \u00b7 ${result.year}` : ''}
+                    </div>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Items count */}
       <div className="flex items-center justify-between">
