@@ -31,7 +31,13 @@ function StepContent({ step }: { step: number }) {
 }
 
 export default function WizardLayout() {
-  const { step, title, items, setStep } = useProjectStore();
+  const { step, title, items, setStep, resetProject } = useProjectStore();
+
+  const handleReset = () => {
+    if (window.confirm('Start over? This will erase all your progress.')) {
+      resetProject();
+    }
+  };
 
   const canAdvance = (currentStep: number): boolean => {
     switch (currentStep) {
@@ -59,8 +65,15 @@ export default function WizardLayout() {
     <div className="min-h-screen bg-gray-100">
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-lg font-bold text-gray-900">Sorter Builder</h1>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+          >
+            Start Over
+          </button>
         </div>
       </header>
 
